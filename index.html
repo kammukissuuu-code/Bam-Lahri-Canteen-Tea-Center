@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bam Lahri | Official Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        :root { --espresso: #451a03; --warm-orange: #ea580c; --cream-bg: #fffaf5; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--cream-bg); color: var(--espresso); margin: 0; }
+        .warm-header { background-color: var(--espresso); color: white; position: sticky; top: 0; z-index: 50; }
+        .product-card { background: white; border-bottom: 1px solid #fef3c7; display: flex; padding: 16px; gap: 16px; }
+        .category-btn { padding: 12px 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; white-space: nowrap; color: #92400e; border-bottom: 2px solid transparent; }
+        .category-btn.active { color: var(--warm-orange); border-bottom-color: var(--warm-orange); }
+        .order-item-card { background: white; border: 1px solid #fef3c7; border-radius: 12px; padding: 15px; margin-bottom: 12px; position: relative; }
+        .download-btn { background: #fef3c7; color: #92400e; padding: 6px 12px; rounded: 6px; font-size: 10px; font-weight: 800; border-radius: 6px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useEffect } = React;
+        const RAVI_PHONE = "917300460569";
+
+        const App = () => {
+            const [view, setView] = useState('shop');
+            const [cart, setCart] = useState([]);
+            const [category, setCategory] = useState('All');
+            const [orderHistory, setOrderHistory] = useState([]);
+            const [currentPod, setCurrentPod] = useState(null);
+
+            useEffect(() => {
+                const saved = localStorage.getItem('bam_lahri_orders');
+                if (saved) setOrderHistory(JSON.parse(saved));
+            }, []);
+
+            const inventory = [
+                { id: 501, name: "Soldier Combo (Tea+Choc)", price: 15, oldPrice: 20, cat: "Combos", img: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=400" },
+                { id: 4, name: "Special Tea", price: 15, oldPrice: 20, cat: "Tea", img: "https://images.unsplash.com/photo-1594631252845-29fc4cc8cde9?w=400" },
+                { id: 301, name: "Dairy Milk Shot", price: 1, oldPrice: 2, cat: "Chocolate", img: "https://images.unsplash.com/photo-1548359912-e8adcaae0584?w=400" },
+                { id: 201, name: "Marlboro Gold", price: 360, oldPrice: 380, cat: "Tobacco", img: "https://images.unsplash.com/photo-1559131397-f94da358f7ca?w=400" }
+            ];
+
+            const filteredItems = useMemo(() => category === 'All' ? inventory : inventory.filter(i => i.cat === category), [category]);
+
+            const addToCart = (p) => {
+                setCart(prev => {
+                    const exists = prev.find(item => item.id === p.id);
+                    if (exists) return prev.map(item => item.id === p.id ? {...item, qty: item.qty + 1} : item);
+                    return [...prev, {...p, qty: 1}];
+                });
+            };
+
+            const downloadReceipt = (order) => {
+                const canvas = document.createElement("canvas");
+                canvas.width = 400;
+                canvas.height = 500;
+                const ctx = canvas.getContext("2d");
+
+                // Styling
+                ctx.fillStyle = "#fffaf5";
+                ctx.fillRect(0, 0, 400, 500);
+                
+                ctx.fillStyle = "#451a03";
+                ctx.font = "bold 24px Arial";
+                ctx.fillText("BAM LAHRI CANTEEN", 40, 60);
+                
+                ctx.font = "14px Arial";
+                ctx.fillText("Mandal Nath Road, Jodhpur", 40, 85);
+                ctx.fillText("------------------------------------------", 40, 110);
+                
+                ctx.font = "bold 16px Arial";
+                ctx.fillText(`SECRET POD: ${order.pod}`, 40, 140);
+                ctx.font = "12px Arial";
+                ctx.fillText(`Date: ${order.date}`, 40, 165);
+                ctx.fillText("------------------------------------------", 40, 190);
+
+                let y = 220;
+                order.items.forEach(item => {
+                    ctx.fillText(`${item.name} x${item.qty}`, 40, y);
+                    ctx.fillText(`Rs. ${item.price * item.qty}`, 300, y);
+                    y += 25;
+                });
+
+                ctx.fillText("------------------------------------------", 40, y + 10);
+                ctx.font = "bold 18px Arial";
+                ctx.fillText(`TOTAL: Rs. ${order.total}`, 40, y + 45);
+                
+                ctx.font = "italic 12px Arial";
+                ctx.fillText("Please present this at the counter.", 40, y + 80);
+
+                const link = document.createElement('a');
+                link.download = `BamLahri_POD_${order.pod}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+            };
+
+            const handleOrder = () => {
+                const podCode = Math.floor(1000 + Math.random() * 9000);
+                const newOrder = { id: Date.now(), pod: podCode, date: new Date().toLocaleString(), items: [...cart], total: cart.reduce((sum, i) => sum + (i.price * i.qty), 0) };
+                const updatedHistory = [newOrder, ...orderHistory];
+                setOrderHistory(updatedHistory);
+                localStorage.setItem('bam_lahri_orders', JSON.stringify(updatedHistory));
+
+                const memo = `🔖 *CASH MEMO*\n🔑 *POD:* ${podCode}\n💰 *TOTAL:* ${newOrder.total}\nItems: ${cart.map(i => i.name).join(', ')}`;
+                window.open(`https://wa.me/${RAVI_PHONE}?text=${encodeURIComponent(memo)}`, '_blank');
+                
+                setCurrentPod(podCode);
+                setCart([]);
+                setView('success');
+            };
+
+            return (
+                <div className="pb-20">
+                    <header className="warm-header p-5 shadow-md flex justify-between items-center">
+                        <h1 className="text-xl font-black italic uppercase" onClick={() => setView('shop')}>Bam Lahri</h1>
+                        <button onClick={() => setView('orders')} className="text-[10px] font-bold bg-white/10 px-4 py-2 rounded-full uppercase">
+                            <i className="fas fa-file-invoice mr-2"></i>Catalog
+                        </button>
+                    </header>
+
+                    {view === 'shop' && (
+                        <>
+                            <nav className="bg-white flex overflow-x-auto no-scrollbar border-b sticky top-[68px] z-40">
+                                {['All', 'Combos', 'Chocolate', 'Tea', 'Tobacco'].map(cat => (
+                                    <button key={cat} onClick={() => setCategory(cat)} className={`category-btn ${category === cat ? 'active' : ''}`}>{cat}</button>
+                                ))}
+                            </nav>
+                            <div className="mt-2">
+                                {filteredItems.map(p => (
+                                    <div key={p.id} className="product-card">
+                                        <img src={p.img} className="w-24 h-24 object-cover rounded-xl border border-amber-100" />
+                                        <div className="flex-1 flex flex-col justify-between">
+                                            <div>
+                                                <h3 className="text-sm font-bold">{p.name}</h3>
+                                                <p className="text-xl font-black mt-1">₹{p.price}</p>
+                                            </div>
+                                            <button onClick={() => addToCart(p)} className="bg-[#ea580c] text-white text-[10px] font-bold py-2 rounded uppercase tracking-wider">Add to Bag</button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </>
+                    )}
+
+                    {view === 'orders' && (
+                        <div className="p-5">
+                            <h2 className="text-xl font-black mb-6 uppercase border-b-2 border-orange-500 inline-block">Order Catalog</h2>
+                            {orderHistory.map(order => (
+                                <div key={order.id} className="order-item-card shadow-sm border-l-4 border-orange-600">
+                                    <div className="flex justify-between items-start">
+                                        <div>
+                                            <p className="text-[10px] font-bold text-gray-400">{order.date}</p>
+                                            <h4 className="text-lg font-black mt-1">POD: {order.pod}</h4>
+                                            <p className="text-xs font-bold text-orange-600 mt-1">Total: ₹{order.total}</p>
+                                        </div>
+                                        <button onClick={() => downloadReceipt(order)} className="download-btn">
+                                            <i className="fas fa-download mr-1"></i> Save Memo
+                                        </button>
+                                    </div>
+                                    <div className="text-[10px] mt-3 opacity-60 uppercase font-medium">
+                                        {order.items.map(i => `${i.name} (x${i.qty})`).join(', ')}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {view === 'success' && (
+                        <div className="p-6 text-center pt-20">
+                            <div className="bg-[#451a03] p-12 rounded-[3rem] text-white shadow-2xl mb-8 border-4 border-orange-500">
+                                <p className="text-[10px] font-bold uppercase tracking-widest mb-4 opacity-50 text-orange-200">New Secret POD</p>
+                                <h2 className="text-7xl font-black">{currentPod}</h2>
+                            </div>
+                            <h3 className="text-xl font-bold">Memo Sent to WhatsApp</h3>
+                            <div className="flex flex-col gap-3 mt-10">
+                                <button onClick={() => setView('shop')} className="bg-[#ea580c] text-white py-4 rounded-xl font-black uppercase text-xs tracking-widest shadow-xl">Keep Shopping</button>
+                                <button onClick={() => setView('orders')} className="text-[#451a03] font-black uppercase text-[10px] tracking-widest">View Catalog</button>
+                            </div>
+                        </div>
+                    )}
+
+                    {cart.length > 0 && view === 'shop' && (
+                        <div className="fixed bottom-0 w-full bg-white p-5 border-t flex justify-between items-center shadow-[0_-10px_30px_rgba(0,0,0,0.1)] z-[100]">
+                            <p className="text-2xl font-black">₹{cart.reduce((sum, i) => sum + (i.price * i.qty), 0)}</p>
+                            <button onClick={handleOrder} className="bg-[#451a03] text-white px-10 py-4 rounded-xl font-black text-xs uppercase tracking-widest">Confirm Order</button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
